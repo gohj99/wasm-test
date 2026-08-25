@@ -51,6 +51,15 @@ func main() {
 		fmt.Println("base64Mode:", base64Mode)
 		fmt.Println("trimLines:", trimLines)
 
+		ui.WriteStatus(document, "Running...")
+
+		// 失败处理
+		defer func() {
+			if err := recover(); err != nil {
+				ui.DispatchResult(document, err.(string), "Error")
+			}
+		}()
+
 		// 这里调用你自己的核心处理逻辑
 		output := process.Process(tool, input, indent, sortKeys, base64Mode, trimLines)
 
