@@ -46,12 +46,12 @@ func Decode(str string) string {
 		binList = append(binList, binStr[i*8:(i+1)*8])
 	}
 
-	if len(binStr)%8 != 0 {
+	/*if len(binStr)%8 != 0 {
 		addStr := binStr[len(binStr)-len(binStr)%8:] + strings.Repeat("0", 8-len(binStr)%8)
 		binList = append(binList, addStr)
-	}
+	}*/
 
-	switch equalsCount {
+	/*switch equalsCount {
 	case 2:
 		switch len(binList) % 3 {
 		case 0:
@@ -63,7 +63,16 @@ func Decode(str string) string {
 		if len(binList)%3 == 0 {
 			binList = append(binList, "0000000")
 		}
-	}
+	}*/
+
+	/*switch len(binList) % 4 {
+	case 1:
+		return "error: invalid base64 string"
+	case 2:
+		binList = append(binList[:len(binList)-2], binList[len(binList)-1][:4])
+	case 3:
+		binList = append(binList[:len(binList)-2], binList[len(binList)-1][:6])
+	}*/
 
 	var lastStr string
 	for _, c := range binList {
