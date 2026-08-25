@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Go Wasm Demo</title>
+</head>
+<body>
+  <h1 id="output">Please open wasm supported browser</h1>
+
+  <script src="./wasm_exec.js"></script>
+  <script>
+    const go = new Go();
+
+    async function loadWasm() {
+      const response = await fetch("./main.wasm");
+      let result;
+
+      try {
+        result = await WebAssembly.instantiateStreaming(response, go.importObject);
+      } catch (error) {
+        // GoLand's local server may use application/octet-stream for .wasm.
+        const bytes = await (await fetch("./main.wasm")).arrayBuffer();
+        result = await WebAssembly.instantiate(bytes, go.importObject);
+      }
+
+      go.run(result.instance);
+    }
+
+    loadWasm().catch(console.error);
+  </script>
+</body>
+</html>
