@@ -1,11 +1,15 @@
 package process
 
-import "wasm-test/base64"
+import (
+	"strconv"
+	"wasm-test/base64"
+	"wasm-test/json"
+)
 
 func Process(tool, input, indent string, sortKeys bool, base64Mode string, trimLines bool) string {
 	switch tool {
 	case "json":
-		// TODO
+		return json.Format(input)
 	case "base64":
 		switch base64Mode {
 		case "encode":
@@ -13,6 +17,8 @@ func Process(tool, input, indent string, sortKeys bool, base64Mode string, trimL
 		case "decode":
 			return base64.Decode(input)
 		}
+	case "text":
+		return strconv.Itoa(len([]rune(input)))
 	}
 
 	return "ok"
