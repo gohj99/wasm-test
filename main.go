@@ -5,22 +5,16 @@ package main
 import (
 	"fmt"
 	"syscall/js"
+	"wasm-test/ai"
 	"wasm-test/alpinejs"
 	"wasm-test/process"
 	"wasm-test/ui"
 )
 
+var aiBridge *ai.Bridge
+
 func main() {
 	fmt.Println("Go Wasm started")
-
-	/*err := http.ListenAndServe(":8080", nil)
-	if err != nil {
-		fmt.Println("Error starting server:", err)
-	}*/
-	/*helloExample := js.FuncOf(func(this js.Value, args []js.Value) any {
-		return "Go Wasm started"
-	})
-	js.Global().Set("hello", helloExample)*/
 
 	document := js.Global().Get("document")
 
@@ -74,6 +68,23 @@ func main() {
 		ui.RunEventName,
 		runHandler,
 	)
+
+	// AI inference stays in JavaScript/WebGPU. Go receives complete user and
+	// assistant messages plus coarse runtime actions through this bridge.
+	aiBridge = ai.Register(js.Global(), ai.Callbacks{
+		OnRequest: func(request ai.Request) {
+			fmt.Println("AI request:", request.ModelID, request.Prompt)
+		},
+		OnCompletion: func(completion ai.Completion) {
+			fmt.Println("AI completion:", completion.ModelID, completion.Response)
+		},
+		OnAction: func(action ai.Action) {
+			fmt.Println("AI action:", action.Name, action.ModelID, action.Message)
+		},
+		OnError: func(failure ai.Failure) {
+			fmt.Println("AI error:", failure.ModelID, failure.Message)
+		},
+	})
 
 	select {}
 }

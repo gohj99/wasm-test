@@ -20,6 +20,10 @@ function dispatch(name, detail = {}) {
   window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
+function dispatchAction(name, detail = {}) {
+  dispatch("toolbox-ai-action", { name, ...detail });
+}
+
 async function detectGPUCapabilities() {
   if (!("gpu" in navigator)) {
     return gpuCapabilities;
@@ -53,6 +57,9 @@ async function publishModelList() {
       preferredModelID: preferredModelID()
     }
   }));
+  dispatchAction("capabilities", {
+    message: gpuCapabilities.shaderF16 ? "shader-f16 supported" : "shader-f16 unavailable"
+  });
 }
 
 export function getAvailableModels() {
@@ -85,6 +92,11 @@ async function getEngine(modelID) {
       cached,
       text: cached ? "Using browser cache" : "Downloading model"
     });
+    dispatchAction("model-cache", {
+      modelID,
+      cached,
+      message: cached ? "Using browser cache" : "Downloading model"
+    });
     engine = await CreateWebWorkerMLCEngine(worker, modelID, {
       appConfig: prebuiltAppConfig,
       initProgressCallback(progress) {
@@ -100,6 +112,7 @@ async function getEngine(modelID) {
     throw error;
   }
   activeModelID = modelID;
+  dispatchAction("model-ready", { modelID, message: "Model ready" });
   return engine;
 }
 
@@ -144,6 +157,10 @@ export async function generate({ modelID, prompt }) {
     dispatch("toolbox-ai-progress", {
       text: "FP16 shader failed; retrying with q4f32"
     });
+    dispatchAction("model-fallback", {
+      modelID: fallback,
+      message: "FP16 shader failed; retrying with q4f32"
+    });
     runtime = await getEngine(selectedModelID);
   }
 
@@ -154,22 +171,42 @@ export async function generate({ modelID, prompt }) {
     max_tokens: 512
   });
 
+  const tokens = [];
   for await (const chunk of stream) {
     const token = chunk.choices[0]?.delta?.content || "";
     if (token) {
+      tokens.push(token);
       dispatch("toolbox-ai-token", { token });
     }
   }
+  return {
+    modelID: selectedModelID,
+    response: tokens.join("")
+  };
 }
 
 window.addEventListener("toolbox-ai-request", async (event) => {
   const { modelID, model, prompt } = event.detail;
+  const requestedModelID = modelID || model || "auto";
 
   try {
-    await generate({ modelID: modelID || model, prompt });
-    dispatch("toolbox-ai-done");
+    dispatchAction("generation-started", { modelID: requestedModelID });
+    const result = await generate({ modelID: requestedModelID, prompt });
+    dispatch("toolbox-ai-complete", {
+      requestedModelID,
+      modelID: result.modelID,
+      prompt,
+      response: result.response
+    });
+    dispatch("toolbox-ai-done", {
+      requestedModelID,
+      modelID: result.modelID
+    });
   } catch (error) {
     dispatch("toolbox-ai-error", {
+      requestedModelID,
+      modelID: activeModelID || "",
+      prompt,
       message: error instanceof Error ? error.message : String(error)
     });
   }

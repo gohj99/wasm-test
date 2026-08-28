@@ -23,9 +23,12 @@ const (
 	DecodeModeID  = "tool-base64-decode"
 	TrimLinesID   = "tool-text-trim-lines"
 
-	RunEventName       = "toolbox-run"
-	ResultEventName    = "toolbox-result"
-	AIRequestEventName = "toolbox-ai-request"
+	RunEventName        = "toolbox-run"
+	ResultEventName     = "toolbox-result"
+	AIRequestEventName  = "toolbox-ai-request"
+	AICompleteEventName = "toolbox-ai-complete"
+	AIActionEventName   = "toolbox-ai-action"
+	AIErrorEventName    = "toolbox-ai-error"
 )
 
 const appMarkup = `
