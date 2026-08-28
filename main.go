@@ -26,6 +26,7 @@ func main() {
 
 	alpinejs.InitAlpine(document)
 	ui.Init(document)
+	importJS(document)
 
 	runHandler := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if len(args) == 0 {

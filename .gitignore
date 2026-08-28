@@ -26,3 +26,8 @@ go.work
 
 # Claude AI settings
 .claude/
+
+# Node.js dependencies and generated WebLLM build output
+npm/node_modules/
+npm/.npm-cache/
+webllm-dist/

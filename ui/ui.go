@@ -39,7 +39,9 @@ const appMarkup = `
   sortKeys: false,
   base64Mode: 'encode',
   trimLines: false,
-  aiModel: 'Qwen2.5 1.5B',
+  aiModels: [],
+  aiModel: 'auto',
+  aiCacheStatus: 'Browser cache not checked',
   aiPrompt: '',
   aiBusy: false,
   aiMessages: [
@@ -76,17 +78,22 @@ const appMarkup = `
     const prompt = this.aiPrompt.trim();
     if (!prompt || this.aiBusy) return;
     this.aiMessages.push({ role: 'user', text: prompt });
+    this.aiMessages.push({ role: 'assistant', text: '' });
     this.aiPrompt = '';
     this.aiBusy = true;
-    this.$dispatch('` + AIRequestEventName + `', { model: this.aiModel, prompt: prompt });
-    window.setTimeout(() => {
-      this.aiMessages.push({ role: 'assistant', text: 'Preview response: the local model hook is ready. Connect WebLLM or ONNX Runtime here to generate an answer.' });
-      this.aiBusy = false;
-    }, 420);
+    this.status = 'Loading model';
+    this.$dispatch('` + AIRequestEventName + `', { modelID: this.aiModel, prompt: prompt });
   }
 }"
   x-on:keydown.window="if (activeTool !== 'ai' && ($event.ctrlKey || $event.metaKey) && $event.key === 'Enter') requestRun()"
-  x-on:` + ResultEventName + `.window="result = $event.detail.output || ''; status = $event.detail.status || 'Complete'">
+  x-on:` + ResultEventName + `.window="result = $event.detail.output || ''; status = $event.detail.status || 'Complete'"
+  x-on:toolbox-ai-progress.window="status = $event.detail.text || 'Loading model'"
+  x-on:toolbox-ai-models.window="aiModels = $event.detail.models || []; if (aiModel !== 'auto' && !aiModels.some(model => model.id === aiModel)) aiModel = 'auto'"
+  x-on:toolbox-ai-cache.window="aiCacheStatus = $event.detail.text || 'Browser cache unavailable'"
+  x-on:toolbox-ai-token.window="aiMessages[aiMessages.length - 1].text += $event.detail.token || ''"
+  x-on:toolbox-ai-done.window="aiBusy = false; status = 'Ready'"
+  x-on:toolbox-ai-error.window="aiBusy = false; status = 'Error'; aiMessages[aiMessages.length - 1].text = $event.detail.message || 'Model execution failed'"
+  x-init="aiModels = window.webLLM?.models || aiModels">
   <header class="toolbox-header">
     <div class="brand-lockup">
       <div class="brand-mark">TX</div>
@@ -158,12 +165,14 @@ const appMarkup = `
           <div>
             <div class="field-label">Local model</div>
             <select class="compact-select" x-model="aiModel" aria-label="Local model">
-              <option>Qwen2.5 1.5B</option>
-              <option>Qwen3 1.7B</option>
-              <option>Browser fallback</option>
+              <option value="auto">Auto (shader-f16 aware)</option>
+              <template x-for="model in aiModels" :key="model.id">
+                <option :value="model.id" x-text="model.id + ' - ' + Math.round(model.vramRequiredMB) + ' MB VRAM'"></option>
+              </template>
+              <option x-show="aiModels.length === 0" value="" disabled>Loading model list...</option>
             </select>
           </div>
-          <div class="ai-runtime"><span class="ready-dot"></span><span>Model not loaded</span><small>Preview mode</small></div>
+          <div class="ai-runtime"><span class="ready-dot"></span><span x-text="aiModels.length ? aiModel : 'Model list unavailable'"></span><small x-text="aiCacheStatus"></small></div>
         </div>
         <div class="ai-thread" aria-live="polite">
           <template x-for="(message, index) in aiMessages" :key="index">
@@ -224,6 +233,7 @@ html, body { margin: 0; min-height: 100%; background: #fbfcfc; }
 .toolbox-main { width: min(1120px, calc(100% - 72px)); margin: 0 auto; padding: 46px 0 24px; }.workspace-heading { justify-content: space-between; margin-bottom: 22px; }.workspace-heading h2 { margin: 6px 0 0; font-size: 27px; letter-spacing: -.04em; }.quiet-button { border: 1px solid var(--line); padding: 8px 12px; background: #fff; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }.quiet-button:hover { border-color: #b8c4ca; color: var(--ink); }.control-strip { min-height: 48px; display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 0 14px; border: 1px solid var(--line); background: #fff; }.field-label, .control-hint, .check-control { color: var(--muted); font-size: 12px; }.compact-select { border: 1px solid var(--line); padding: 6px 28px 6px 8px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; }.check-control { gap: 7px; cursor: pointer; }.check-control input { accent-color: var(--accent); }.control-hint { margin-left: auto; }.mode-toggle { display: flex; border: 1px solid var(--line); }.mode-toggle button { border: 0; padding: 6px 11px; background: #fff; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }.mode-toggle button + button { border-left: 1px solid var(--line); }.mode-toggle .is-selected { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }.editor-panel { min-width: 0; border: 1px solid var(--line); background: #fff; }.panel-header { justify-content: space-between; height: 42px; padding: 0 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 750; }.panel-meta { color: var(--muted); font-size: 11px; font-weight: 500; }.editor-panel textarea, .output-area { display: block; width: 100%; min-height: 390px; box-sizing: border-box; border: 0; padding: 16px; background: #fff; color: var(--ink); font: 13px/1.65 "SFMono-Regular", Consolas, "Liberation Mono", monospace; resize: vertical; outline: 0; }.editor-panel textarea:focus { box-shadow: inset 0 0 0 2px var(--accent); }.editor-panel textarea::placeholder { color: #a6b0b6; }.output-area { margin: 0; overflow: auto; white-space: pre-wrap; word-break: break-word; background: var(--panel); color: #56636d; }.action-row { justify-content: space-between; padding: 18px 0 20px; }.run-context { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }.run-button { border: 0; padding: 11px 14px; background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }.run-button:hover { background: #11574f; }.run-button span { margin-left: 12px; color: #bfe2dc; font-size: 10px; font-weight: 550; }.workspace-footer { gap: 18px; border-top: 1px solid var(--line); padding-top: 14px; color: #89949c; font-size: 10px; letter-spacing: .03em; }.workspace-footer strong { color: var(--muted); }.footer-spacer { flex: 1; }
 .ai-workspace { display: grid; gap: 14px; }.ai-toolbar { display: flex; align-items: flex-end; justify-content: space-between; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); background: #fff; }.ai-toolbar .field-label { display: block; margin-bottom: 7px; }.ai-runtime { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }.ai-runtime small { border-left: 1px solid var(--line); padding-left: 10px; color: #9aa5ab; font-size: 10px; }.ai-thread { min-height: 390px; max-height: 54vh; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 22px; border: 1px solid var(--line); background: var(--panel); }.ai-message { max-width: min(760px, 82%); }.ai-message.is-user { align-self: flex-end; }.message-role { margin-bottom: 6px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }.message-copy { padding: 12px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; line-height: 1.6; white-space: pre-wrap; }.is-user .message-copy { border-color: var(--accent); background: var(--accent); color: #fff; }.is-user .message-role { text-align: right; }.ai-typing { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }.ai-typing span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: ai-pulse 1s infinite ease-in-out; }.ai-typing span:nth-child(2) { animation-delay: .15s; }.ai-typing span:nth-child(3) { animation-delay: .3s; }.ai-typing em { margin-left: 6px; font-style: normal; }.prompt-chips { display: flex; flex-wrap: wrap; gap: 8px; }.prompt-chip { border: 1px solid var(--line); padding: 8px 11px; background: #fff; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }.prompt-chip:hover { border-color: #b8c4ca; color: var(--ink); }.ai-composer { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: stretch; }.ai-prompt-field { width: 100%; box-sizing: border-box; min-height: 78px; border: 1px solid var(--line); padding: 13px 14px; background: #fff; color: var(--ink); font: 13px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace; resize: vertical; outline: 0; }.ai-prompt-field:focus { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }.ai-prompt-field::placeholder { color: #a6b0b6; }.ai-send-button { min-width: 142px; align-self: stretch; }.ai-send-button:disabled { background: #aab9b7; cursor: not-allowed; }.send-key { display: block; margin-top: 8px; }
+.ai-toolbar .compact-select { width: min(620px, 62vw); max-width: 100%; }
 @keyframes ai-pulse { 0%, 80%, 100% { opacity: .3; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
 @media (max-width: 760px) { .toolbox-header { height: auto; padding: 18px 20px; align-items: flex-start; }.header-meta { display: none; }.toolbox-layout { display: block; }.toolbox-sidebar { padding: 16px 12px; border-right: 0; border-bottom: 1px solid var(--line); }.sidebar-heading, .sidebar-note { display: none; }.tool-nav { grid-template-columns: repeat(4, 1fr); }.tool-nav-item { justify-content: center; padding: 10px 6px; }.tool-nav-item .nav-arrow { display: none; }.toolbox-main { width: auto; padding: 28px 16px; }.workspace-heading h2 { font-size: 23px; }.editor-grid { grid-template-columns: 1fr; }.editor-panel textarea, .output-area { min-height: 250px; }.control-hint { display: none; }.workspace-footer { flex-wrap: wrap; gap: 10px; }.footer-spacer { display: none; }.ai-toolbar { align-items: flex-start; gap: 14px; flex-direction: column; }.ai-thread { min-height: 300px; padding: 16px; }.ai-message { max-width: 92%; }.ai-composer { grid-template-columns: 1fr; }.ai-send-button { min-height: 48px; }.send-key { display: inline; margin: 0 0 0 10px; } }
 `
