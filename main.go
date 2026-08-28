@@ -7,15 +7,12 @@ import (
 	"syscall/js"
 	"wasm-test/ai"
 	"wasm-test/alpinejs"
+	"wasm-test/log"
 	"wasm-test/process"
 	"wasm-test/ui"
 )
 
 var aiBridge *ai.Bridge
-
-type start interface {
-	Init(value js.Value)
-}
 
 func main() {
 	fmt.Println("Go Wasm started")
@@ -77,15 +74,19 @@ func main() {
 	// assistant messages plus coarse runtime actions through this bridge.
 	aiBridge = ai.Register(js.Global(), ai.Callbacks{
 		OnRequest: func(request ai.Request) {
+			log.GetAIHandler().OnRequest(request)
 			fmt.Println("AI request:", request.ModelID, request.Prompt)
 		},
 		OnCompletion: func(completion ai.Completion) {
+			log.GetAIHandler().OnCompletion(completion)
 			fmt.Println("AI completion:", completion.ModelID, completion.Response)
 		},
 		OnAction: func(action ai.Action) {
+			log.GetAIHandler().OnAction(action)
 			fmt.Println("AI action:", action.Name, action.ModelID, action.Message)
 		},
 		OnError: func(failure ai.Failure) {
+			log.GetAIHandler().OnError(failure)
 			fmt.Println("AI error:", failure.ModelID, failure.Message)
 		},
 	})

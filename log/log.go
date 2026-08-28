@@ -1,20 +1,60 @@
 package log
 
-import "fmt"
+import (
+	"syscall/js"
+	"wasm-test/ai"
+)
 
-type MyLogger struct{}
+type Logger struct{}
 
-type logType interface {
-	Log(string)
+func (m Logger) Log(msg string) {
+	js.Global().Call("saveLog",
+		"AI request:"+msg,
+		"INFO",
+	)
 }
 
-func (m MyLogger) Log(msg string) {
-	fmt.Println(msg)
+type AIHandler struct{}
+
+type AiLogHandler interface {
+	OnRequest(request ai.Request)
+	OnCompletion(completion ai.Completion)
+	OnAction(action ai.Action)
+	OnError(failure ai.Failure)
 }
 
-func log(message string) {
-	var logger logType
-
-	logger = MyLogger{}
-	logger.Log(message)
+func (h AIHandler) OnRequest(request ai.Request) {
+	js.Global().Call("saveLog",
+		"AI request:"+request.ModelID+request.Prompt,
+		"INFO",
+	)
 }
+
+func (h AIHandler) OnCompletion(completion ai.Completion) {
+	js.Global().Call("saveLog",
+		"AI completion:"+completion.ModelID+completion.Response,
+		"INFO",
+	)
+}
+
+func (h AIHandler) OnAction(action ai.Action) {
+	js.Global().Call("saveLog",
+		"AI action:"+action.Name+action.ModelID+action.Message,
+		"INFO",
+	)
+}
+
+func (h AIHandler) OnError(failure ai.Failure) {
+	js.Global().Call("saveLog",
+		"AI error:"+failure.ModelID+failure.Message,
+		"ERROR",
+	)
+}
+
+func GetAIHandler() AiLogHandler {
+	return AIHandler{}
+}
+
+/*func GetLogHandler() process.logInterface {
+	return Logger{}
+}*/
