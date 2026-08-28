@@ -22,7 +22,7 @@ go.work
 .gocache/
 
 # WebAssembly build output
-*.wasm
+#*.wasm
 
 # Claude AI settings
 .claude/
@@ -30,7 +30,7 @@ go.work
 # Node.js dependencies and generated WebLLM build output
 npm/node_modules/
 npm/.npm-cache/
-webllm-dist/
+#webllm-dist/
 
 nginx.htaccess
 .htaccess
