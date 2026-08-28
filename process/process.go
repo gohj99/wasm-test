@@ -9,7 +9,8 @@ import (
 func Process(tool, input, indent string, sortKeys bool, base64Mode string, trimLines bool) string {
 	switch tool {
 	case "json":
-		return json.Format(input)
+		fJson := json.FJson(input)
+		return fJson.Format()
 	case "base64":
 		switch base64Mode {
 		case "encode":

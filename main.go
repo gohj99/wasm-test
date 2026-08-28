@@ -13,6 +13,10 @@ import (
 
 var aiBridge *ai.Bridge
 
+type start interface {
+	Init(value js.Value)
+}
+
 func main() {
 	fmt.Println("Go Wasm started")
 
